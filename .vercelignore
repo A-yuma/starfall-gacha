@@ -1,0 +1,9 @@
+.git
+.gitignore
+.vercel
+.env
+.env.local
+.env.*.local
+README.md
+dev-server.js
+node_modules

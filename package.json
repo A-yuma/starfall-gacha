@@ -1,0 +1,14 @@
+{
+  "name": "starfall-gacha-rpg",
+  "version": "1.0.0",
+  "private": true,
+  "description": "星屑のクロニクル 〜召喚と課金の勇者〜（Stripe Checkout テスト決済 + Vercel対応）",
+  "scripts": {
+    "dev": "node dev-server.js",
+    "deploy": "npx --yes vercel",
+    "deploy:prod": "npx --yes vercel --prod"
+  },
+  "dependencies": {
+    "stripe": "^23.2.0"
+  }
+}

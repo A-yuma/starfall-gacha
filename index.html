@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星屑のクロニクル 〜召喚と課金の勇者〜</title>
+  <meta name="description" content="完全無料の仮想課金シミュレーション付きオートバトル＆ガチャRPG！有償/無償ジェム、天井付きガチャ、VIPランク、バトルパスを体験できます。" />
+  <meta property="og:title" content="星屑のクロニクル 〜召喚と課金の勇者〜" />
+  <meta property="og:description" content="仮想課金＆ガチャを体験できるリアルタイムオートバトルRPG（実請求なし）" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💎</text></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Header / Currency & VIP Bar -->
+    <header class="top-bar">
+      <div class="brand-group">
+        <div class="brand-badge">STRIPE TEST MODE</div>
+        <h1 class="game-title">星屑のクロニクル</h1>
+        <button id="vip-badge-btn" class="vip-pill" title="VIP特典を確認">
+          <span class="vip-crown">👑</span>
+          <span id="vip-level-text">VIP 0</span>
+        </button>
+      </div>
+
+      <div class="resource-bar">
+        <div class="res-pill stamina-pill" title="スタミナ（タップで回復）">
+          <span class="res-icon">⚡</span>
+          <span id="stamina-text">60 / 60</span>
+          <button id="btn-recover-stamina" class="plus-btn" title="スタミナ回復">+</button>
+        </div>
+        <div class="res-pill gold-pill" title="強化ゴールド">
+          <span class="res-icon">🪙</span>
+          <span id="gold-text">1,000</span>
+        </div>
+        <div class="res-pill gem-free-pill" title="無償スタージェム">
+          <span class="res-icon">💠</span>
+          <span class="res-label">無償</span>
+          <span id="free-gems-text">3,000</span>
+        </div>
+        <div class="res-pill gem-paid-pill" title="有償スタージェム（タップでショップへ）">
+          <span class="res-icon">💎</span>
+          <span class="res-label">有償</span>
+          <span id="paid-gems-text">0</span>
+          <button id="btn-quick-shop" class="plus-btn" title="ジェム購入">+</button>
+        </div>
+        <div class="res-pill spend-pill" title="累計テスト決済額（Stripe テスト環境のみ）">
+          <span class="res-label">テスト決済</span>
+          <span id="total-spent-text">¥0</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-daily-bonus" class="icon-btn" title="ログインボーナス">🎁<span id="daily-dot" class="notif-dot hidden"></span></button>
+        <button id="btn-sound-toggle" class="icon-btn" title="効果音 ON/OFF">🔊</button>
+        <button id="btn-settings" class="icon-btn" title="設定・データ管理">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Disclaimer Banner -->
+    <div class="sim-notice">
+      <span>💳 <strong>Stripe Checkout テスト決済連携</strong>：ショップの購入は Stripe テスト環境（<code>sk_test_...</code>）で動作します。テスト用カードで決済フローを体験でき、実際の請求は発生しません。</span>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="main-layout">
+      <!-- Left: Always-accessible Live Battle Stage -->
+      <section class="battle-panel">
+        <div class="stage-header">
+          <div class="stage-info">
+            <span id="stage-badge" class="stage-tag">STAGE 1-1</span>
+            <h2 id="stage-name">星屑の草原</h2>
+          </div>
+          <div class="stage-controls">
+            <button id="btn-prev-stage" class="mini-btn" title="前のステージ">◀</button>
+            <button id="btn-next-stage" class="mini-btn" title="次のステージ">▶</button>
+            <button id="btn-boss-challenge" class="boss-btn">🔥 ボス挑戦 (⚡10)</button>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="battle-canvas" width="760" height="400"></canvas>
+          <div id="tap-hint" class="tap-hint">画面クリックで「星屑スラッシュ」追撃！</div>
+
+          <!-- Boss HP / Timer Overlay -->
+          <div id="boss-overlay" class="boss-overlay hidden">
+            <div class="boss-bar-top">
+              <span id="boss-name-label">⚠️ BOSS: 星喰らいの巨竜</span>
+              <span id="boss-timer-label">⏱ 30.0s</span>
+            </div>
+            <div class="boss-hp-track">
+              <div id="boss-hp-fill" class="boss-hp-fill"></div>
+            </div>
+          </div>
+
+          <!-- Battle Speed & Auto Controls -->
+          <div class="battle-hud-top-right">
+            <button id="btn-speed-toggle" class="hud-chip">⏩ 1x</button>
+            <button id="btn-auto-skill" class="hud-chip active">🤖 スキルAUTO: ON</button>
+          </div>
+        </div>
+
+        <!-- Party Skill Bar -->
+        <div class="skill-bar-container">
+          <div id="party-skill-slots" class="party-skill-slots"></div>
+          <div class="battle-stats-strip">
+            <span>⚔️ 総戦力: <strong id="total-power-text">0</strong></span>
+            <span>🌊 Wave: <strong id="wave-text">1/5</strong></span>
+            <span>⚡ 追撃コンボ: <strong id="combo-text">0</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Tabbed Management Panel (Party, Gacha, Shop, Battle Pass) -->
+      <section class="tab-panel">
+        <nav class="tab-nav">
+          <button class="tab-btn active" data-tab="gacha">✨ 召喚ガチャ</button>
+          <button class="tab-btn" data-tab="shop">💎 課金ショップ</button>
+          <button class="tab-btn" data-tab="party">⚔️ 編成・育成</button>
+          <button class="tab-btn" data-tab="pass">🎖️ バトルパス<span id="pass-dot" class="notif-dot hidden"></span></button>
+        </nav>
+
+        <div class="tab-content-area">
+          <!-- TAB 1: GACHA -->
+          <div id="tab-gacha" class="tab-pane active">
+            <div class="gacha-banner-tabs">
+              <button class="banner-pill active" data-banner="pickup">🌟 ピックアップ召喚</button>
+              <button class="banner-pill" data-banner="paid_ssr">💎 有償限定SSR確定</button>
+            </div>
+
+            <div id="gacha-banner-card" class="gacha-hero-card">
+              <!-- Populated dynamically -->
+            </div>
+
+            <div class="pity-box">
+              <div class="pity-header">
+                <span>🌠 天井交換ポイント（星屑の輝き）</span>
+                <span><strong id="pity-count-text">0</strong> / 100</span>
+              </div>
+              <div class="pity-bar-track">
+                <div id="pity-bar-fill" class="pity-bar-fill"></div>
+              </div>
+              <div class="pity-footer">
+                <span class="pity-note">100pt貯まるとピックアップ最高レアキャラと直接交換できます</span>
+                <button id="btn-pity-exchange" class="btn-gold-sm" disabled>天井交換する</button>
+              </div>
+            </div>
+
+            <div id="gacha-actions" class="gacha-actions">
+              <!-- Populated dynamically -->
+            </div>
+
+            <div class="gacha-sub-links">
+              <button id="btn-show-rates" class="link-btn">📊 提供割合を見る</button>
+              <button id="btn-show-history" class="link-btn">📜 召喚履歴 (<span id="pull-count-label">0</span>回)</button>
+              <span class="ticket-badge">🎫 SSR確定チケ: <strong id="ssr-ticket-text">0</strong>枚</span>
+            </div>
+          </div>
+
+          <!-- TAB 2: SHOP (Simulated IAP) -->
+          <div id="tab-shop" class="tab-pane">
+            <div class="shop-vip-banner">
+              <div>
+                <div class="shop-vip-title">👑 現在のVIPランク: <strong id="shop-vip-rank">VIP 0</strong></div>
+                <div id="shop-vip-next" class="shop-vip-sub">次のランクまであと ¥160 の仮想課金で特典解放！</div>
+              </div>
+              <button id="btn-open-vip-modal" class="btn-outline-sm">特典一覧</button>
+            </div>
+
+            <h3 class="section-title">🔥 限定お得パック・パス</h3>
+            <div id="shop-packs-grid" class="shop-grid"></div>
+
+            <h3 class="section-title">💎 スタージェム購入（初回2倍ボーナス！）</h3>
+            <div id="shop-gems-grid" class="shop-grid"></div>
+
+            <h3 class="section-title">🧪 消費アイテム交換（ジェム消費）</h3>
+            <div id="shop-items-grid" class="shop-grid"></div>
+          </div>
+
+          <!-- TAB 3: PARTY & UPGRADE -->
+          <div id="tab-party" class="tab-pane">
+            <div class="party-header-info">
+              <span>出撃パーティ（最大4体）タップで編成・強化</span>
+              <button id="btn-auto-equip" class="btn-outline-sm">⚡ 最強自動編成</button>
+            </div>
+            <div id="active-party-slots" class="active-party-grid"></div>
+
+            <h3 class="section-title">📜 所持キャラクター一覧 (<span id="owned-char-count">0</span>体)</h3>
+            <div id="roster-grid" class="roster-grid"></div>
+          </div>
+
+          <!-- TAB 4: BATTLE PASS & MISSIONS -->
+          <div id="tab-pass" class="tab-pane">
+            <div class="pass-hero">
+              <div class="pass-hero-info">
+                <div class="pass-season-tag">SEASON 1：星界の幕開け</div>
+                <h3>星屑バトルパス Lv.<span id="pass-level-text">1</span></h3>
+                <div class="pass-exp-wrap">
+                  <div class="pass-exp-track">
+                    <div id="pass-exp-fill" class="pass-exp-fill"></div>
+                  </div>
+                  <span id="pass-exp-text">0 / 100 EXP</span>
+                </div>
+              </div>
+              <div class="pass-upgrade-box">
+                <button id="btn-buy-pass" class="btn-premium-pass">
+                  ✨ プレミアム解放<br><small>Stripe テスト決済 ¥1,200</small>
+                </button>
+                <div id="pass-unlocked-badge" class="pass-unlocked hidden">✅ プレミアム解放済</div>
+              </div>
+            </div>
+
+            <div class="pass-subtabs">
+              <button class="pass-sub-btn active" data-sub="tiers">🎁 パス報酬</button>
+              <button class="pass-sub-btn" data-sub="missions">📋 ミッション</button>
+            </div>
+
+            <div id="pass-tiers-view" class="pass-list"></div>
+            <div id="pass-missions-view" class="pass-list hidden"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Modal Overlay (Checkout, Gacha Animation, Rates, VIP, Continue, Settings) -->
+    <div id="modal-overlay" class="modal-overlay hidden">
+      <div id="modal-box" class="modal-box">
+        <!-- Dynamic modal content -->
+      </div>
+    </div>
+  </div>
+
+  <script src="src/data.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/state.js"></script>
+  <script src="src/battle.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>
